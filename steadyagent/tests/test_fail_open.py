@@ -46,7 +46,7 @@ def test_c09_an_unwritable_folder(tmp_path: Path, expected: str) -> None:
 
 
 @pytest.mark.skipif(sys.platform == "win32", reason="needs a file size limit")
-@pytest.mark.parametrize("size", [0, 1, 100, 700, 1500, 2500])
+@pytest.mark.parametrize("size", [0, 1, 100, 700, 1000, 1500, 1800, 2500])
 def test_c09_a_full_disk(tmp_path: Path, expected: str, size: int) -> None:
     """The kernel cuts writes off at `size` bytes, so they fail part way like on a full disk."""
     code, out, err = child.run(DEMO.format(before=LIMIT.format(size=size)), str(tmp_path))
@@ -93,6 +93,35 @@ def test_c09_a_disk_that_recovers_leaves_a_gap(
     assert [call.arguments["number"] for call in record.tool_calls] == [1, 3]
     assert record.outcome == "success"
     assert capsys.readouterr().err.count("not recorded") == 1
+
+
+@pytest.mark.parametrize("event", ["model_start", "model_end", "tool_start", "tool_end"])
+def test_c09_losing_any_one_event_is_harmless_and_visible(
+    recorder: Recorder, monkeypatch: pytest.MonkeyPatch, event: str
+) -> None:
+    @recorder.tool
+    def step(number: int) -> int:
+        return number
+
+    real, failures = os.write, 0
+
+    def write(descriptor: int, data: bytes) -> int:
+        nonlocal failures
+        if f'"{event}"'.encode() in data:
+            failures += 1
+            raise OSError(28, "No space left on device")
+        return real(descriptor, data)
+
+    monkeypatch.setattr(os, "write", write)
+    with recorder.run(task="t") as run:
+        with run.model_call(model="fake-1", input="hello") as call:
+            call.finish(output="hi", input_tokens=1, output_tokens=1)
+        assert step(2) == 2
+        run.finish(outcome="success")
+    assert failures > 0
+    record = load_run(run.path)
+    assert not record.complete
+    assert record.reasons
 
 
 @pytest.mark.parametrize("folder", [3, None, "a\0b", b"bytes"])

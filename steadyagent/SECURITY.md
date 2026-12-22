@@ -1,6 +1,6 @@
 # Security
 
-steadyagent is in planning and has no supported release.
+steadyagent is at an early stage and has no supported release.
 
 Recorded runs can contain private data. Keep the `.steadyagent/` folder out of version control
 and out of bug reports.

@@ -211,29 +211,35 @@ The approved text above is unchanged. Where it left room, or did not work as wri
 6. Values nested more than 100 deep, or with more than 1,000,000 items, are cut off with a listed marker.
 7. A call that starts after its run has ended is not recorded, and warns.
 8. A name such as `authorization_status` or `token_count` describes a secret and is not treated as one.
+9. A caught value is not always hidden when it turns up again later, although the approved secrets rules say
+   so. The exceptions are listed under "What hiding does not catch". For example, a number with a decimal
+   point and a key inside a caught value are not searched for.
+10. "The recorder never changes what the agent does" has rare exceptions around timeouts and errors in a
+    cleaning function. They are listed under "Not yet decided or checked".
 
 **These add to it or settle a detail:**
 
-9. Each line starts with a checksum. Without one, a changed letter inside a value could not be noticed.
-   It finds damage, not deliberate forgery.
-10. A run with no `finish` has the outcome source `no_finish`. If `finish` is called twice, the last counts.
-11. An empty file, or one with only a cut-off first line, loads as `interrupted`. A file with content but no
+11. Each line starts with a checksum. Without one, a changed letter inside a value could not be noticed.
+    It finds damage, not deliberate forgery.
+12. A run with no `finish` has the outcome source `no_finish`. If `finish` is called twice, the last counts.
+13. An empty file, or one with only a cut-off first line, loads as `interrupted`. A file with content but no
     readable event raises the documented error.
-12. A field the recorder controls that is absent or has the wrong type counts as damage. So do two starts or
+14. A field the recorder controls that is absent or has the wrong type counts as damage. So do two starts or
     two ends of the same call.
-13. Secrets are also hidden after a sensitive name in ordinary text, such as `password=x`. For
+15. Secrets are also hidden after a sensitive name in ordinary text, such as `password=x`. For
     `Authorization` and `Cookie` headers, and for `NAME=value` at the start of a line, everything to the end
     of the line or the enclosing quote is hidden. Private key blocks are hidden wherever they appear. A single
     unquoted word made only of letters, as in "password: required", is hidden there but not searched for
     later.
-14. "Warned once" means once per run, and once per tool for calls outside a run.
-15. An outcome or token count that makes no sense warns and is stored as `unknown` or absent. More cached
+16. "Warned once" means once per run, and once per tool for calls outside a run.
+17. An outcome or token count that makes no sense warns and is stored as `unknown` or absent. More cached
     tokens than input tokens warns.
-16. An exception raised by the agent's own signal handler, such as a timeout, passes through the recorder.
+18. An exception raised by the agent's own signal handler, such as a timeout, passes through the recorder.
     If it interrupts the recording of an event, a value or `finish`, the run loads as incomplete. An
-    interrupted `finish` does not count as a report.
-17. A process forked during a run cannot end that run. If it records calls, the run loads as incomplete.
-18. Only calls made by a cleaning function that began after the run did go unrecorded. A run started later,
+    interrupted `finish` does not count as a report. Known gap: if a timeout lands just as `finish` begins, or
+    just after it has read its output, the outcome is `unknown` but the run can still load as complete.
+19. A process forked during a run cannot end that run. If it records calls, the run loads as incomplete.
+20. Only calls made by a cleaning function that began after the run did go unrecorded. A run started later,
     even in a background task that such a function left behind, records its calls. Values that would need
     cleaning there are stored as markers.
 
@@ -261,3 +267,7 @@ is true for a signal handler that reassigns or deletes its own arguments before 
 that lands inside parts of Python that discard exceptions themselves, which `inspect` uses while a tool is
 decorated, or lands just as Python frees a finished run. The other way round, an error in a cleaning function reaches the agent if it is raised in a helper
 that was called with a number and then the caller's own frame, because that looks like a signal handler.
+
+A timeout that lands just after a call has started can give later calls in that run the wrong parent. That run
+loads as incomplete. If it lands just as a run starts, later tool calls outside any run can be added to that
+run without a warning. The next run is not affected.
