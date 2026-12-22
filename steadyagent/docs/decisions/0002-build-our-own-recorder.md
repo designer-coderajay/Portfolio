@@ -1,7 +1,7 @@
 # 0002: Build a small recorder, and do not rebuild replay
 
 - Date: 2026-12-22
-- Status: Proposed, awaiting user approval
+- Status: Accepted by the user on 2026-12-22
 
 ## Context
 

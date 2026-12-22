@@ -1,6 +1,6 @@
 # Step 1: Recorder and demo agent
 
-- Status: **Draft 2. Not approved. Do not build.**
+- Status: **Approved** by the user on 2026-12-22
 - Date: 2026-12-22
 - Reviewed by: architect, security-engineer, eval-scientist, release-reviewer (draft 1). See the end of this file.
 

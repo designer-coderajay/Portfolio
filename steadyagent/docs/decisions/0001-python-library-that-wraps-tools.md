@@ -1,7 +1,7 @@
 # 0001: Python library that wraps the agent's tools
 
 - Date: 2026-12-22
-- Status: Proposed, awaiting user approval
+- Status: Accepted by the user on 2026-12-22
 
 ## Context
 

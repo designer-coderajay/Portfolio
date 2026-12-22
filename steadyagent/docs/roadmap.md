@@ -7,7 +7,7 @@ the new step's spec.
 
 | Step | Build | Reduces | Done when | Status |
 |---|---|---|---|---|
-| 1 | Recorder and demo agent | Foundation for all | A run reloads with nothing missing unless reported, failures are recorded, and secrets under sensitive names never reach disk | Spec in draft |
+| 1 | Recorder and demo agent | Foundation for all | A run reloads with nothing missing unless reported, failures are recorded, and secrets under sensitive names never reach disk | Building |
 | 2 | Reliability tester | Agents that pass once and fail later | On simulated agents with a known success rate, the intervals contain the true rate as often as they claim, including tasks of unequal difficulty and small samples. Unknown and interrupted runs are counted, never dropped | Not started |
 | 3 | Test checker | Benchmarks that can be gamed | Broken tests are caught and healthy ones are not flagged, with both rates reported. AI-judge errors against human labels are reported in each direction, with intervals | Not started |
 | 4 | Permission guard | Unsafe actions, excess access | A fixed attack-and-accident suite is blocked, with false blocks reported alongside | Not started |
