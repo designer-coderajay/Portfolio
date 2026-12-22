@@ -1,0 +1,21 @@
+# The parent repository ignores .claude; this project shares its agent team.
+!.claude/
+.claude/*
+!.claude/agents/
+
+.venv/
+.env
+.env.*
+__pycache__/
+*.egg-info/
+dist/
+build/
+.coverage
+htmlcov/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+.hypothesis/
+
+# Recorded agent runs can contain private data. Never commit them.
+.steadyagent/
