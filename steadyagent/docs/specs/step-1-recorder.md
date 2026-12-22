@@ -190,6 +190,74 @@ offline and the same every time. It shows one success, one failed tool and one w
   task difficulty (20 tasks, 10 runs each), a "95%" interval that ignored tasks was right 69% of the time.
 - Prices, scores, judge labels, trial numbers and nested runs were considered and left for later steps.
 
+## Decisions made while building
+
+The approved text above is unchanged. Where it left room, or did not work as written, the code does this.
+
+**These narrow what was approved, and the user has not yet agreed to them:**
+
+1. A list of two items alone, such as `["token", "customer_id"]`, is not taken as a name and a value,
+   because field lists look the same. It counts as one inside a list of only such pairs, or when the
+   first item is an HTTP credential header such as `Authorization` or `X-Api-Key`.
+2. The names of a tool's own parameters stay readable even if a caught value is the same word. They come
+   from the code. Every other dictionary key that contains a caught value is changed.
+3. `task_id` and `agent_version` must be text. If one is not, or if hiding or cleaning would change it, it is
+   stored as absent with a warning. Otherwise two different IDs could load as equal.
+4. The cleaning function sees the user's values only, not token counts, IDs, tool names, outcomes or times.
+   Tools and model calls it makes itself are not recorded, since it could then call itself forever.
+5. The `.gitignore` goes in `runs/`, not directly in `.steadyagent/`, and only if the recorder created `runs/`.
+   Otherwise `Recorder(".")` would make git ignore a whole project. If `runs/` already existed without a
+   `.gitignore`, the user is warned instead.
+6. Values nested more than 100 deep, or with more than 1,000,000 items, are cut off with a listed marker.
+7. A call that starts after its run has ended is not recorded, and warns.
+8. A name such as `authorization_status` or `token_count` describes a secret and is not treated as one.
+
+**These add to it or settle a detail:**
+
+9. Each line starts with a checksum. Without one, a changed letter inside a value could not be noticed.
+   It finds damage, not deliberate forgery.
+10. A run with no `finish` has the outcome source `no_finish`. If `finish` is called twice, the last counts.
+11. An empty file, or one with only a cut-off first line, loads as `interrupted`. A file with content but no
+    readable event raises the documented error.
+12. A field the recorder controls that is absent or has the wrong type counts as damage. So do two starts or
+    two ends of the same call.
+13. Secrets are also hidden after a sensitive name in ordinary text, such as `password=x`. For
+    `Authorization` and `Cookie` headers, and for `NAME=value` at the start of a line, everything to the end
+    of the line or the enclosing quote is hidden. Private key blocks are hidden wherever they appear. A single
+    unquoted word made only of letters, as in "password: required", is hidden there but not searched for
+    later.
+14. "Warned once" means once per run, and once per tool for calls outside a run.
+15. An outcome or token count that makes no sense warns and is stored as `unknown` or absent. More cached
+    tokens than input tokens warns.
+16. An exception raised by the agent's own signal handler, such as a timeout, passes through the recorder.
+    If it interrupts the recording of an event, a value or `finish`, the run loads as incomplete. An
+    interrupted `finish` does not count as a report.
+17. A process forked during a run cannot end that run. If it records calls, the run loads as incomplete.
+18. Only calls made by a cleaning function that began after the run did go unrecorded. A run started later,
+    even in a background task that such a function left behind, records its calls. Values that would need
+    cleaning there are stored as markers.
+
+## What hiding does not catch
+
+Hiding is best effort. Switching capture off for a tool is the reliable way. Besides the three cases in
+"Secrets" above, the README lists these, and the two lists must stay the same:
+
+- Names that are often harmless, such as `pin`, `signature`, `tokens`, `new_pass`, `app_key`, `storage_key`.
+- Names and values stored apart: `header_name` with `header_value`, or a list of just two items (decision 1).
+- Lists and objects under a sensitive name in JSON that is only part of a text, such as JSON Lines, `data:`
+  lines and fenced code. Values on the line after their name, YAML blocks, XML, command-line flags and
+  assignments such as `cfg["password"] = "X"`.
+- In running text, the rest of an unquoted value after its first space or punctuation mark.
+- Later copies that look different: other encodings, numbers with a decimal point, single parts of a caught
+  `Cookie` or `Digest` header, and keys inside a caught value.
+
 ## Not yet decided or checked
 
 Windows permissions, symlinked folders, power loss, and several processes writing to one run.
+
+An exception that another thread injects into the agent's thread, as some timeout packages do, cannot be
+told apart from an error of the recorder. If it arrives while the recorder is working, it is lost. The same
+is true for a signal handler that reassigns or deletes its own arguments before it raises, and for a timeout
+that lands inside parts of Python that discard exceptions themselves, which `inspect` uses while a tool is
+decorated, or lands just as Python frees a finished run. The other way round, an error in a cleaning function reaches the agent if it is raised in a helper
+that was called with a number and then the caller's own frame, because that looks like a signal handler.

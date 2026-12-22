@@ -46,7 +46,8 @@ show_missing = true
 
 [tool.mypy]
 strict = true
-files = ["src", "tests"]
+files = ["src", "tests", "examples", "benchmarks"]
+mypy_path = ["examples"]
 
 [tool.ruff]
 line-length = 100
