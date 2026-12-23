@@ -1,18 +1,16 @@
 """Interrupt the recorder once at every place where Python can run a signal handler.
 
-Run by `test_signals.py` in its own process: it needs the trace function that coverage also uses.
-Python runs handlers when a function starts, after a call of a function written in C, and when a
-loop goes back. Usage: error name, `clean` or `plain`, folder, first point, step between points.
+Run by `test_signals.py` in its own process: see `interrupter.py`.
+Usage: error name, `clean` or `plain`, folder, first point, step between points.
 Prints the number of points tried and then one line for each problem.
 """
 
-import dis
 import signal
 import sys
 import warnings
 from pathlib import Path
-from types import CodeType, FrameType
-from typing import Any
+
+from interrupter import Interrupter
 
 from steadyagent import Recorder, load_run
 
@@ -32,59 +30,6 @@ ERROR = KINDS[sys.argv[1]]
 CLEAN = (lambda value: value) if sys.argv[2] == "clean" else None
 FOLDER = Path(sys.argv[3])
 FIRST, STEP = int(sys.argv[4]), int(sys.argv[5])
-SOURCE = str(Path(sys.modules["steadyagent"].__file__ or "").parent)
-
-# These parts of Python can discard the exception themselves. They run while a tool is decorated.
-NOT_OURS = ("enum.py", "<frozen _collections_abc>")
-
-names: dict[CodeType, dict[int, str]] = {}
-
-
-class Interrupter:
-    """Raises the signal at the given point, counted from 1. `place` says where that was."""
-
-    def __init__(self, point: int) -> None:
-        self.left = point
-        self.place = ""
-        self.last: dict[FrameType, str] = {}
-        self.returned = False
-
-    def trace(self, frame: FrameType, event: str, _: Any) -> Any:
-        if self.place:
-            return None
-        if event == "call":
-            if not self.inside_recorder(frame):
-                return None
-            frame.f_trace_opcodes = True
-            self.last[frame] = ""
-        elif event == "return":
-            self.last.pop(frame, None)
-            self.returned = True
-        elif event == "opcode":
-            code = frame.f_code
-            if code not in names:
-                names[code] = {step.offset: step.opname for step in dis.get_instructions(code)}
-            before, self.last[frame] = self.last[frame], names[code].get(frame.f_lasti, "")
-            called = before.startswith("CALL") and not self.returned
-            self.returned = False
-            if code.co_filename.endswith(NOT_OURS):
-                pass
-            elif called or before == "RESUME" or before.startswith("JUMP_BACKWARD"):
-                self.left -= 1
-                if self.left == 0:
-                    self.place = f"{Path(code.co_filename).name}:{frame.f_lineno} {code.co_name}"
-                    signal.raise_signal(signal.SIGALRM)
-        return self.trace
-
-    @staticmethod
-    def inside_recorder(frame: FrameType | None) -> bool:
-        while frame is not None:
-            if frame.f_code.co_filename.startswith(SOURCE):
-                return True
-            if frame.f_code.co_filename == __file__:
-                return False
-            frame = frame.f_back
-        return False
 
 
 def handler(number: int, frame: object) -> None:
@@ -92,7 +37,7 @@ def handler(number: int, frame: object) -> None:
 
 
 def attempt(point: int) -> tuple[str, list[str]]:
-    interrupter = Interrupter(point)
+    interrupter = Interrupter(point, signal.SIGALRM, __file__)
     reached, ran, run, finished = 0, 0, None, False
     values = {"password": "FAKE-12345678", "text": '{"token": "FAKE-1"}'}
 

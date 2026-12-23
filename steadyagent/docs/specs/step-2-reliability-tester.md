@@ -245,3 +245,63 @@ All read 2026-12-23. No tool was installed or run.
 - **Abstract only:** Hoeffding; Brown, Cai and DasGupta.
 - **README extracts through a tool:** pytest-repeat, flaky, evalstats (also a search excerpt), and
   [Stepfork](https://github.com/utsab345/stepfork), which replays saved responses and does not re-run the agent.
+
+## Decisions made while building
+
+The approved text above is unchanged. Where it left room, or did not work as written, the code does this.
+
+**These narrow what was approved. The user has not agreed to them yet:**
+
+1. Ctrl-C is watched only if Python code would handle it at that moment. If the program ignores Ctrl-C (`SIG_IGN`,
+   as after `nohup`), it goes on being ignored. If Ctrl-C kills the program at once (`SIG_DFL`), it still does,
+   and the file survives. If a handler from outside Python is in place, it stays, because Python could not put it back.
+2. With an `async` agent, "passed on as usual" means what `asyncio.run` does: the first Ctrl-C cancels the agent at
+   its next `await`, and the second raises `KeyboardInterrupt`. An `async` agent that blocks without `await` needs two.
+3. While the library's own code, the recorder's cleaning function or asyncio's start and shutdown is working, the first
+   Ctrl-C is held back until that is done, usually a moment. A second one is never held back. If the second lands
+   there, the last run can lack its end line, and the path may not be shown. Two that land in asyncio's
+   shutdown can leave a loop open.
+4. A `KeyboardInterrupt` that the agent raises itself, without Ctrl-C, inside an exception group counts as a failed run,
+   and the runs go on.
+5. A task ID or version is also refused if it has more than 200 characters, or other characters that do not print, such
+   as marks that change the direction of text, or spaces other than the ordinary one. A few real words and joined emoji
+   need such marks.
+6. A run needs both its start and its end line to count when loaded. An end whose start is damaged is undecided.
+7. A claim made in a run that the agent opened itself is not seen. If no run has a claim, the text says so. If only
+   some are missing, it shows only in the number of claims.
+8. Error type names are cut after 200 characters, and files above 128 MiB are not loaded. No experiment with such
+   names is that large.
+
+**These add to it or settle a detail:**
+
+9. `setup` is called with no arguments, and `check` with the `Attempt`. `output` is None until the agent has returned.
+   `Attempt` cannot be changed, only what it holds.
+10. The Step 1 record of each run holds the task ID as its task, and not the input, because nobody asked for the input to
+    be stored. Tools and model calls are recorded as always.
+11. `these_tasks` is always there, so the example works with one task too. It then holds the scores of that task.
+    `tasks_in_general` is None without `random_sample=True`, and with one task.
+12. If `setup` returns a coroutine, it never ran. This counts like an error in `setup` and stops the experiment.
+13. The estimate between the two ends of a range counts undecided runs as failed, also for "k in a row". The text says so if
+    there are any. If no run has a verdict, the text shows a dash and not 0%; the `estimate` field is still 0.
+14. "Claimed success but failed" counts undecided runs that claimed success separately.
+15. If the file cannot be created or the plan cannot be written, the `OSError` reaches the caller. Later on, a failed
+    write stops the experiment. If only a Step 1 record fails, the runs go on and the record counts as incomplete.
+16. At the end the file is read back. If it is gone or does not hold the result, `file_complete` is false. The last line of an
+    experiment that stopped early holds the number of ended runs, so a run removed from it shows when loading.
+17. When a file has no reason for stopping but some runs have no end, `stopped` says so.
+18. A forked child that comes back from any of the caller's code, also from a background task, ends at once. Its exit
+    code is 0 if it returned, the code given to `sys.exit`, or 1 after another error. Output it had not flushed is
+    lost. If a background task forks, the child may run the rest of the agent before it ends.
+19. The process may have one `measure` at a time, but a forked child may start its own.
+20. With `all_of=1` the text leaves out the second column, which would repeat the first. Task IDs above 40 characters are
+    printed without their middle.
+21. pytest prints the arguments of every function in a traceback, and so the inputs. The functions that refuse a plan are
+    hidden from it. `pytest --full-trace` and `--showlocals` can still show them.
+22. The high end of 0 of 10 is 30.85%, which the text above rounds up to 30.9%.
+
+**Limits found while building,** besides those above:
+
+- A timeout that the caller sets around the whole `measure` usually goes off inside a run. It counts as one failed
+  run, and the experiment goes on. So does `pytest.fail` inside the agent.
+- `result.stopped` and `error_type` can hold control characters. `print(result)` escapes them.
+- Like `asyncio.run`, an `async` agent leaves the thread without a current event loop.

@@ -12,3 +12,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Versions: [SemVer](http
 - Exceptions raised by the agent's own signal handlers pass through the recorder unchanged. A run in which
   one interrupted the recording loads as incomplete, and later runs are not affected.
 - `NAME=value` lines are hidden to the end of the line, and private key blocks wherever they appear.
+- Reliability tester: `measure` runs an agent many times per task, checks each run and reports success rates with 95%
+  ranges. Every planned run is counted, also after a crash, Ctrl-C or a full disk. `load_result` reads the
+  experiment file back. `Run.claim` is the outcome last given to `finish`.
+- Demo in `examples/reliability_demo.py` that measures simulated agents with known success rates.

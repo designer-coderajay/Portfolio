@@ -258,6 +258,12 @@ class Run:
             if is_from_signal_handler(failure):
                 raise
 
+    @property
+    def claim(self) -> str | None:
+        """The outcome last given to `finish`, or None if it was not called."""
+        reported = self._outcome["steadyagent.outcome_source"] == "reported"
+        return self._outcome["steadyagent.outcome"] if reported else None
+
     def _checked_identifiers(self) -> dict[str, str]:
         """Keep the identifiers that can be stored exactly as they were given."""
         kept = {}

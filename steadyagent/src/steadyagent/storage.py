@@ -45,8 +45,8 @@ def _make_private_folder(folder: Path) -> None:
         os.mkdir(folder, mode=0o700)
 
 
-def _make_runs_folder(folder: Path) -> bool:
-    """Make sure the folder for run files exists. Returns False if git may pick up its content.
+def _make_ignored_folder(folder: Path) -> bool:
+    """Make sure the folder for our files exists. Returns False if git may pick up its content.
 
     A new folder appears together with its `.gitignore`, in one step. So a folder without one was
     made by somebody else, and an ignore file there could hide their work from git.
@@ -77,10 +77,10 @@ def _make_runs_folder(folder: Path) -> bool:
 
 
 class RunFile:
-    """One run's file. It is only ever appended to. Every method may raise OSError."""
+    """The file of one run or experiment, only ever appended to. Every method may raise OSError."""
 
-    def __init__(self, folder: Path, run_id: str) -> None:
-        self.path = folder / "runs" / f"{run_id}.jsonl"
+    def __init__(self, folder: Path, identifier: str, kind: str = "runs") -> None:
+        self.path = folder / kind / f"{identifier}.jsonl"
         self._descriptor: int | None = None
         self._line_is_open = False
         self.git_may_see_it = False
@@ -88,7 +88,7 @@ class RunFile:
     def append(self, line: bytes) -> None:
         """Hand one whole line to the operating system, creating the file if needed."""
         if self._descriptor is None:
-            self.git_may_see_it = not _make_runs_folder(self.path.parent)
+            self.git_may_see_it = not _make_ignored_folder(self.path.parent)
             self._descriptor = _open_private(self.path)
         # After a write that failed part way, start a new line so only the failed event is lost.
         rest = b"\n" + line if self._line_is_open else line
