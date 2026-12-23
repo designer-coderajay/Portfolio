@@ -1,6 +1,6 @@
 # Step 2: Reliability tester
 
-- Status: **Draft 2**, 2026-12-23, waiting for the user's approval
+- Status: **Approved** by the user on 2026-12-23 (draft 2)
 - Reviewed by: security-engineer and eval-scientist (draft 1). The coordinator checked draft 2 and calculated its new numbers.
 - No library code exists yet. The calculations used SciPy; the library's own code must reproduce them.
 
@@ -230,14 +230,11 @@ A SciPy calculation on 2026-12-23 met criteria 13 to 15 and the coverage part of
 - The maximum counts agent runs, not money. One run can make many model calls.
 - A wrong check gives a wrong rate. Step 3 tests checks. Adding runs until the number looks good makes the ranges wrong.
 
-## Questions for the user
+## Decided by the user
 
-1. **Build this, although Inspect AI already does most of it?** Recommended: yes, small, for plain Python agents. If writing
-   agents as Inspect tasks is fine for you, use Inspect and skip this step.
-2. **Is a crash, a timeout or an unreachable model a failure?** Recommended: yes, with the error type shown, because the customer
-   got nothing.
-3. **Can comparing two versions wait?** Recommended: yes, as its own small step.
-4. **Is one run at a time enough for now?** Recommended: yes. It is slower, but stopping is reliable and runs mix less.
+On 2026-12-23: build this small version although Inspect AI covers most of it; count crashes, timeouts and unreachable
+models as failures; compare versions in a later step; run one at a time for now. See
+[decision 0003](../decisions/0003-small-reliability-tester.md).
 
 ## Sources
 
