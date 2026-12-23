@@ -271,33 +271,36 @@ The approved text above is unchanged. Where it left room, or did not work as wri
    some are missing, it shows only in the number of claims.
 8. Error type names are cut after 200 characters, and files above 128 MiB are not loaded. No experiment with such
    names is that large.
+9. If a background task of an `async` agent forks, the child may run the rest of the agent before it ends, as `asyncio`
+   does without this library. Whatever the agent does after that point, such as a payment, then happens twice. The
+   verdicts and the number of runs stay right.
 
 **These add to it or settle a detail:**
 
-9. `setup` is called with no arguments, and `check` with the `Attempt`. `output` is None until the agent has returned.
-   `Attempt` cannot be changed, only what it holds.
-10. The Step 1 record of each run holds the task ID as its task, and not the input, because nobody asked for the input to
+10. `setup` is called with no arguments, and `check` with the `Attempt`. `output` is None until the agent has returned.
+    `Attempt` cannot be changed, only what it holds.
+11. The Step 1 record of each run holds the task ID as its task, and not the input, because nobody asked for the input to
     be stored. Tools and model calls are recorded as always.
-11. `these_tasks` is always there, so the example works with one task too. It then holds the scores of that task.
+12. `these_tasks` is always there, so the example works with one task too. It then holds the scores of that task.
     `tasks_in_general` is None without `random_sample=True`, and with one task.
-12. If `setup` returns a coroutine, it never ran. This counts like an error in `setup` and stops the experiment.
-13. The estimate between the two ends of a range counts undecided runs as failed, also for "k in a row". The text says so if
+13. If `setup` returns a coroutine, it never ran. This counts like an error in `setup` and stops the experiment.
+14. The estimate between the two ends of a range counts undecided runs as failed, also for "k in a row". The text says so if
     there are any. If no run has a verdict, the text shows a dash and not 0%; the `estimate` field is still 0.
-14. "Claimed success but failed" counts undecided runs that claimed success separately.
-15. If the file cannot be created or the plan cannot be written, the `OSError` reaches the caller. Later on, a failed
+15. "Claimed success but failed" counts undecided runs that claimed success separately.
+16. If the file cannot be created or the plan cannot be written, the `OSError` reaches the caller. Later on, a failed
     write stops the experiment. If only a Step 1 record fails, the runs go on and the record counts as incomplete.
-16. At the end the file is read back. If it is gone or does not hold the result, `file_complete` is false. The last line of an
+17. At the end the file is read back. If it is gone or does not hold the result, `file_complete` is false. The last line of an
     experiment that stopped early holds the number of ended runs, so a run removed from it shows when loading.
-17. When a file has no reason for stopping but some runs have no end, `stopped` says so.
-18. A forked child that comes back from any of the caller's code, also from a background task, ends at once. Its exit
+18. When a file has no reason for stopping but some runs have no end, `stopped` says so.
+19. A forked child that comes back from any of the caller's code, also from a background task, ends at once. Its exit
     code is 0 if it returned, the code given to `sys.exit`, or 1 after another error. Output it had not flushed is
-    lost. If a background task forks, the child may run the rest of the agent before it ends.
-19. The process may have one `measure` at a time, but a forked child may start its own.
-20. With `all_of=1` the text leaves out the second column, which would repeat the first. Task IDs above 40 characters are
+    lost. For background tasks, see 9.
+20. The process may have one `measure` at a time, but a forked child may start its own.
+21. With `all_of=1` the text leaves out the second column, which would repeat the first. Task IDs above 40 characters are
     printed without their middle.
-21. pytest prints the arguments of every function in a traceback, and so the inputs. The functions that refuse a plan are
+22. pytest prints the arguments of every function in a traceback, and so the inputs. The functions that refuse a plan are
     hidden from it. `pytest --full-trace` and `--showlocals` can still show them.
-22. The high end of 0 of 10 is 30.85%, which the text above rounds up to 30.9%.
+23. The high end of 0 of 10 is 30.85%, which the text above rounds up to 30.9%.
 
 **Limits found while building,** besides those above:
 
@@ -305,3 +308,5 @@ The approved text above is unchanged. Where it left room, or did not work as wri
   run, and the experiment goes on. So does `pytest.fail` inside the agent.
 - `result.stopped` and `error_type` can hold control characters. `print(result)` escapes them.
 - Like `asyncio.run`, an `async` agent leaves the thread without a current event loop.
+- An agent that changes `attempt.run.id` damages the Step 1 record of that run, which then counts as incomplete. The
+  result and the experiment file stay right.

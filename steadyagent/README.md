@@ -203,7 +203,8 @@ Good to know:
 - Pass the recorder that your tools belong to. The agent must not open a run of its own, or its calls and claim
   go there.
 - **Ctrl-C** stops the experiment, also if the agent ignores it. What was measured so far is in a file whose path is shown;
-  read it with `load_result(path)`.
+  read it with `load_result(path)`. An `async` agent that blocks without `await` needs Ctrl-C twice. If your program
+  ignores Ctrl-C, as after `nohup`, the experiment goes on.
 - In a notebook, use `await asyncio.to_thread(measure, ...)`. Ctrl-C does not reach an experiment in another
   thread: it runs on until it is finished or the process ends.
 - The experiment file holds task IDs, verdicts, claims and error types, but no inputs, outputs or messages. The
