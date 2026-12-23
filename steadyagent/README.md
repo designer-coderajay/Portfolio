@@ -1,7 +1,6 @@
 # steadyagent
 
-> Working name. Status: **early**. The recorder (Step 1) is built and reviewed, and waits for acceptance. Nothing is released,
-> and names and the file format may still change.
+> Working name. Status: **early**. The recorder (Step 1) is done. Nothing is released, and names and the file format may still change.
 
 A Python library for developers who build AI agents. It records what an agent does, then uses
 that one record to test reliability, check the tests themselves, block risky actions, notice

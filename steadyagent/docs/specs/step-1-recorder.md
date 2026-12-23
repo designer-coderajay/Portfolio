@@ -1,6 +1,6 @@
 # Step 1: Recorder and demo agent
 
-- Status: **Approved** by the user on 2026-12-22
+- Status: **Accepted** by the user on 2026-12-23 (design approved 2026-12-22)
 - Date: 2026-12-22
 - Reviewed by: architect, security-engineer, eval-scientist, release-reviewer (draft 1). See the end of this file.
 
@@ -194,7 +194,7 @@ offline and the same every time. It shows one success, one failed tool and one w
 
 The approved text above is unchanged. Where it left room, or did not work as written, the code does this.
 
-**These narrow what was approved, and the user has not yet agreed to them:**
+**These ten narrow what was approved. The user accepted them on 2026-12-23:**
 
 1. A list of two items alone, such as `["token", "customer_id"]`, is not taken as a name and a value,
    because field lists look the same. It counts as one inside a list of only such pairs, or when the
