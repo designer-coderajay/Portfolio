@@ -218,7 +218,7 @@ success. It is offline, free and seeded, and prints the true rates beside the me
 
 Criteria 12 to 16 are **calculated exactly**, by adding up every possible outcome, with a tolerance of 1e-9 and no simulation. Together
 they take at most 30 seconds in CI. If one fails, the method changes, not the pass mark.
-A SciPy calculation of criteria 13 to 16 on 2026-12-23 met every mark; the lowest coverage was 95.6%.
+A SciPy calculation on 2026-12-23 met criteria 13 to 15 and the coverage part of 16; the lowest coverage was 95.6%.
 
 ## Limits
 
